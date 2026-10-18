@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Hub TV - Samsung Tizen</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0f1015;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 25px 50px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #e50914;
+      text-transform: uppercase;
+    }
+
+    .logo span {
+      color: #113ccf;
+    }
+
+    .clock {
+      font-size: 22px;
+      font-weight: 300;
+      color: #a0a0a0;
+    }
+
+    main {
+      flex: 1;
+      padding: 10px 50px 40px 50px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 15px;
+      color: #e5e5e5;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .card-row {
+      display: flex;
+      gap: 20px;
+      overflow-x: auto;
+      padding-bottom: 15px;
+    }
+
+    .card {
+      min-width: 220px;
+      height: 130px;
+      background-color: #1a1c23;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.2s ease-in-out;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .card.focusable:focus, .card.focused {
+      outline: none;
+      border-color: #3880ff;
+      transform: scale(1.08);
+      box-shadow: 0 0 25px rgba(56, 128, 255, 0.6);
+      background-color: #252836;
+      z-index: 10;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .card.netflix { background: linear-gradient(135deg, #141414 0%, #221919 100%); }
+    .card.disney { background: linear-gradient(135deg, #040e29 0%, #0c1e4e 100%); }
+    .card.mercadoplay { background: linear-gradient(135deg, #2d1339 0%, #1a0a24 100%); }
+    .card.tv-ao-vivo { background: linear-gradient(135deg, #112211 0%, #1b3a1b 100%); }
+
+    #player-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #000;
+      z-index: 100;
+      flex-direction: column;
+    }
+
+    #player-header {
+      position: absolute;
+      top: 20px;
+      left: 30px;
+      z-index: 101;
+      background: rgba(0,0,0,0.6);
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">SAM<span>HUB</span> TV</div>
+    <div class="clock" id="clock">00:00</div>
+  </header>
+
+  <main>
+    <section>
+      <div class="section-title">Aplicativos de Streaming</div>
+      <div class="card-row">
+        <div class="card netflix focusable" tabindex="0" onclick="openApp('netflix')">
+          <div class="card-title" style="color: #e50914; font-size: 22px; font-weight: 900;">NETFLIX</div>
+        </div>
+        <div class="card disney focusable" tabindex="0" onclick="openApp('disney')">
+          <div class="card-title" style="color: #00d7ff; font-size: 20px; font-weight: 800;">Disney+</div>
+        </div>
+        <div class="card mercadoplay focusable" tabindex="0" onclick="openApp('mercadoplay')">
+          <div class="card-title" style="color: #ffe600; font-size: 18px; font-weight: 700;">Mercado Play</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-title">Canais da TV Aberta (Ao Vivo)</div>
+      <div class="card-row">
+        <div class="card tv-ao-vivo focusable" tabindex="0" onclick="openLiveTV('https://www.youtube.com/embed/live_stream?channel=UC102A0fQj2i6Q10r981J45w')">
+          <div class="card-title">SBT Ao Vivo</div>
+        </div>
+        <div class="card tv-ao-vivo focusable" tabindex="0" onclick="openLiveTV('https://www.youtube.com/embed/live_stream?channel=UC9S1M8q0x4Zz4Kq_s5T5iXA')">
+          <div class="card-title">Band Jornalismo</div>
+        </div>
+        <div class="card tv-ao-vivo focusable" tabindex="0" onclick="openLiveTV('https://www.youtube.com/embed/live_stream?channel=UCa9P445z2zXmJ45K4837_9Q')">
+          <div class="card-title">TV Brasil</div>
+        </div>
+        <div class="card tv-ao-vivo focusable" tabindex="0" onclick="openLiveTV('https://www.youtube.com/embed/live_stream?channel=UC4P2Msc7U3_S9bZ8R7vO9qg')">
+          <div class="card-title">Record News</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="player-modal">
+    <div id="player-header">Pressione <b>VOLTAR</b> no controle para fechar</div>
+    <iframe id="tv-player" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+  </div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('clock').innerText = `${hours}:${minutes}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function openApp(appName) {
+      if (appName === 'netflix') {
+        if (window.tizen) {
+          try { tizen.application.launch("3201507014926"); } catch (e) { window.location.href = "https://www.netflix.com"; }
+        } else { window.open("https://www.netflix.com", "_blank"); }
+      } else if (appName === 'disney') {
+        if (window.tizen) {
+          try { tizen.application.launch("3201907018784"); } catch (e) { window.location.href = "https://www.disneyplus.com"; }
+        } else { window.open("https://www.disneyplus.com", "_blank"); }
+      } else if (appName === 'mercadoplay') {
+        window.open("https://www.mercadolivre.com.br/play", "_blank");
+      }
+    }
+
+    function openLiveTV(streamUrl) {
+      const modal = document.getElementById('player-modal');
+      const iframe = document.getElementById('tv-player');
+      iframe.src = streamUrl + "&autoplay=1";
+      modal.style.display = 'flex';
+    }
+
+    function closeLiveTV() {
+      const modal = document.getElementById('player-modal');
+      const iframe = document.getElementById('tv-player');
+      iframe.src = "";
+      modal.style.display = 'none';
+    }
+
+    document.addEventListener('keydown', function(e) {
+      const focusables = Array.from(document.querySelectorAll('.focusable'));
+      let currentIndex = focusables.indexOf(document.activeElement);
+
+      if (document.getElementById('player-modal').style.display === 'flex') {
+        if (e.keyCode === 10009 || e.keyCode === 8 || e.keyCode === 27) {
+          closeLiveTV();
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (currentIndex === -1) {
+        focusables[0].focus();
+        return;
+      }
+
+      switch (e.keyCode) {
+        case 37:
+          if (currentIndex > 0) focusables[currentIndex - 1].focus();
+          break;
+        case 39:
+          if (currentIndex < focusables.length - 1) focusables[currentIndex + 1].focus();
+          break;
+        case 38:
+          if (currentIndex >= 3) focusables[currentIndex - 3].focus();
+          break;
+        case 40:
+          if (currentIndex + 3 < focusables.length) focusables[currentIndex + 3].focus();
+          break;
+        case 13:
+          document.activeElement.click();
+          break;
+      }
+    });
+
+    window.onload = function() {
+      document.querySelector('.focusable').focus();
+    };
+  </script>
+</body>
+</html>
