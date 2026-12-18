@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maryniel TV — Google TV Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-google-tv: #090d16;
+      --surface-card: #131b2e;
+      --focus-cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-google-tv);
+      color: #f8fafc;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .gtv-ambient-bg {
+      background: radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.16), transparent 55%),
+                  radial-gradient(ellipse at 85% 20%, rgba(99, 102, 241, 0.14), transparent 50%),
+                  var(--bg-google-tv);
+    }
+    .tv-focusable:focus,
+    .tv-focusable.focused {
+      outline: 3px solid var(--focus-cyan);
+      outline-offset: 3px;
+      transform: scale(1.02);
+    }
+  </style>
+</head>
+<body class="gtv-ambient-bg p-6">
+  <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight">Maryniel TV</h1>
+      <p class="text-sm text-slate-400">Google TV Edition • Hub para TV Stick 4K</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button id="btnToggleHidden" class="tv-focusable px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium">
+        Mostrar ocultos
+      </button>
+      <button id="btnOpenVlc" class="tv-focusable px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-semibold">
+        Abrir VLC
+      </button>
+      <button id="btnUniTv" class="tv-focusable px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-sm font-semibold">
+        UniTV net
+      </button>
+    </div>
+  </header>
+
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-3">
+      <div class="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800">
+        <video id="tvPlayer" class="w-full h-full object-contain" controls autoplay playsinline></video>
+        <div id="statusOverlay" class="hidden absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center gap-2 text-center p-4">
+          <p id="statusText" class="text-base font-semibold text-sky-300"></p>
+          <p class="text-xs text-slate-400">A saltar automaticamente em 3 segundos...</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-3">
+        <span id="nowPlaying" class="text-sm text-slate-300">Selecione um canal ou app para iniciar</span>
+        <span id="streamUrlLabel" class="text-xs text-slate-500 truncate max-w-[50%]"></span>
+      </div>
+    </div>
+
+    <aside class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-base">Apps & Canais</h2>
+        <span id="channelCount" class="text-xs text-slate-400"></span>
+      </div>
+      <div id="channelList" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </aside>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'maryniel_tv_hidden_ids_v1';
+
+    const APPS = [
+      {
+        id: 'unitv',
+        name: 'UniTV net',
+        tag: 'App',
+        type: 'intent',
+        intent: 'intent://#Intent;package=com.unitv.express.app;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.unitv.express.app;end'
+      },
+      {
+        id: 'mercado-play',
+        name: 'Mercado Play',
+        tag: 'Web',
+        type: 'url',
+        url: 'https://play.mercadolivre.com.br/'
+      },
+      {
+        id: 'pluto-tv',
+        name: 'Pluto TV',
+        tag: 'Web',
+        type: 'url',
+        url: 'https://pluto.tv/pt'
+      }
+    ];
+
+    // Substitua os URLs abaixo pelos seus fluxos M3U/HLS reais quando quiser.
+    const CHANNELS = [
+      { id: 'nasa-tv', name: 'NASA TV Public', group: 'FAST', url: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8' },
+      { id: 'demo-hls', name: 'Canal Demo HLS', group: 'HLS', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' },
+      { id: 'iptv-br-slot-1', name: 'IPTV-Org BR #1 (Editar URL)', group: 'M3U', url: 'https://example.invalid/br-canal-1.m3u8' },
+      { id: 'iptv-br-slot-2', name: 'IPTV-Org BR #2 (Editar URL)', group: 'M3U', url: 'https://example.invalid/br-canal-2.m3u8' },
+      { id: 'iptv-br-slot-3', name: 'IPTV-Org BR #3 (Editar URL)', group: 'M3U', url: 'https://example.invalid/br-canal-3.m3u8' }
+    ];
+
+    
